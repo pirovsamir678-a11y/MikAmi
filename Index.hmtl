@@ -1,0 +1,729 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>InterestLang Mega Quiz — 10 × 50 + Audio</title>
+  <style>
+    :root {
+      --bg: #070a12;
+      --panel: rgba(16, 24, 43, 0.88);
+      --panel-2: rgba(24, 35, 62, 0.94);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #a855f7;
+      --danger: #f43f5e;
+      --ok: #22c55e;
+      --border: rgba(148, 163, 184, 0.2);
+      --tap: 48px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { max-width: 100%; overflow-x: clip; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 12% 0%, rgba(56, 189, 248, 0.18), transparent 45%),
+        radial-gradient(circle at 88% 8%, rgba(168, 85, 247, 0.16), transparent 42%),
+        var(--bg);
+      padding: 14px 14px calc(98px + env(safe-area-inset-bottom));
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .wrap { max-width: 1080px; margin: 0 auto; }
+
+    header {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.35rem, 5.5vw, 1.8rem);
+      letter-spacing: -0.02em;
+      background: linear-gradient(90deg, #fff, #7dd3fc, #d8b4fe);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .sub { color: var(--muted); font-size: 0.88rem; margin-top: 4px; }
+
+    .audio-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 12px;
+      padding: 10px;
+      border-radius: 14px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+    }
+
+    .audio-status {
+      font-size: 0.82rem;
+      color: #cbd5e1;
+      margin-right: auto;
+    }
+
+    .hud {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .pill {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 8px;
+      font-size: 0.78rem;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      backdrop-filter: blur(10px);
+    }
+
+    .levels {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .lvl-btn {
+      min-height: var(--tap);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .lvl-btn.active { border-color: var(--accent); color: #7dd3fc; background: rgba(56, 189, 248, 0.14); }
+    .lvl-btn.cleared { border-color: rgba(34, 197, 94, 0.65); color: #86efac; }
+
+    .task-strip {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 12px;
+      scrollbar-width: thin;
+    }
+
+    .task-dot {
+      flex: 0 0 42px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .task-dot.active { border-color: var(--accent-2); color: #fff; background: rgba(168, 85, 247, 0.25); }
+    .task-dot.ok { border-color: rgba(34, 197, 94, 0.6); color: #86efac; }
+    .task-dot.bad { border-color: rgba(244, 63, 94, 0.6); color: #fda4af; }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 14px;
+      display: grid;
+      gap: 14px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .badges { display: flex; flex-wrap: wrap; gap: 6px; }
+    .badge {
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      color: #bae6fd;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+    .badge.alt {
+      background: rgba(168, 85, 247, 0.16);
+      color: #e9d5ff;
+      border-color: rgba(168, 85, 247, 0.35);
+    }
+
+    .prompt { font-size: clamp(1rem, 4.2vw, 1.2rem); font-weight: 700; line-height: 1.38; }
+
+    .scenes { display: grid; grid-template-columns: 1fr; gap: 12px; }
+
+    .scene {
+      background: var(--panel-2);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .scene.correct { border-color: var(--ok); }
+    .scene.wrong { border-color: var(--danger); }
+
+    .frame { aspect-ratio: 16 / 9; background: #060911; }
+    .frame svg { width: 100%; height: 100%; display: block; }
+
+    .scene-body { padding: 14px; display: grid; gap: 8px; }
+    .char { font-size: 0.82rem; color: var(--muted); font-weight: 600; }
+    .quote { font-size: clamp(1rem, 4vw, 1.12rem); font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+    .ru {
+      font-size: 0.9rem;
+      color: #cbd5e1;
+      background: rgba(7, 10, 18, 0.55);
+      border-radius: 10px;
+      padding: 8px 10px;
+      line-height: 1.38;
+    }
+    .ru.hidden { filter: blur(6px); user-select: none; }
+
+    .remix-box {
+      display: none;
+      gap: 8px;
+      padding: 10px;
+      border-radius: 12px;
+      background: rgba(234, 179, 8, 0.1);
+      border: 1px solid rgba(234, 179, 8, 0.35);
+    }
+    .remix-box.show { display: grid; }
+    .remix-title { font-size: 0.8rem; font-weight: 700; color: #fde047; }
+    .remix-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    .actions { display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; margin-top: 4px; }
+
+    button {
+      min-height: var(--tap);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.9);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.86rem;
+      padding: 9px 12px;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    button:hover { border-color: var(--accent); }
+    button.pick { border-color: var(--accent); color: #bae6fd; background: rgba(56, 189, 248, 0.14); }
+    button.next { border-color: var(--ok); color: #bbf7d0; background: rgba(34, 197, 94, 0.14); }
+    button.danger { border-color: rgba(244, 63, 94, 0.6); color: #fda4af; }
+    button.active-beat { border-color: #fde047; color: #fef08a; background: rgba(234, 179, 8, 0.2); }
+
+    .explain {
+      display: none;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(7, 10, 18, 0.75);
+      border-left: 4px solid var(--accent);
+      color: #e2e8f0;
+      font-size: 0.92rem;
+      line-height: 1.5;
+    }
+    .explain.show { display: block; }
+
+    .footer-bar {
+      position: sticky;
+      bottom: calc(10px + env(safe-area-inset-bottom));
+      z-index: 20;
+      display: grid;
+      grid-template-columns: 1fr 1.4fr auto;
+      gap: 8px;
+      padding: 8px;
+      border-radius: 16px;
+      background: rgba(10, 15, 28, 0.92);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+    }
+
+    @media (min-width: 760px) {
+      body { padding: 22px; }
+      header { flex-direction: row; justify-content: space-between; align-items: center; }
+      .hud { display: flex; gap: 8px; }
+      .pill { border-radius: 999px; padding: 8px 14px; font-size: 0.86rem; }
+      .levels { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+      .card { padding: 20px; }
+      .scenes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+      .actions { display: flex; flex-wrap: wrap; }
+      .footer-bar { position: static; background: transparent; border: none; padding: 0; display: flex; justify-content: space-between; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>InterestLang Mega Quiz · 500</h1>
+        <div class="sub">10 уровней × 50 задач: голос персонажа, сцена, русский перевод, фандом-SFX и Hardtekk</div>
+      </div>
+      <div class="hud">
+        <div class="pill" id="lvlHud">Lv 1/10</div>
+        <div class="pill" id="taskHud">Задача 1/50</div>
+        <div class="pill" id="scoreHud">0 очков</div>
+        <div class="pill" id="masterHud">0/500</div>
+      </div>
+    </header>
+
+    <section class="audio-bar">
+      <div class="audio-status" id="audioStatus">Звук при входе: ждёт касания (автоплей браузера)</div>
+      <button id="introSfxBtn">Рандом SFX входа</button>
+      <button id="toggleHardtekkBtn">Hardtekk 165 BPM</button>
+      <button class="danger" id="stopAudioBtn">Стоп</button>
+    </section>
+
+    <nav class="levels" id="levelsBar"></nav>
+    <div class="task-strip" id="taskStrip"></div>
+
+    <main class="card">
+      <div class="meta">
+        <div class="badges">
+          <span class="badge" id="topicBadge">Фандом</span>
+          <span class="badge alt" id="modeBadge">Режим</span>
+        </div>
+        <button id="toggleRuBtn">Скрыть перевод</button>
+      </div>
+
+      <div class="prompt" id="promptText"></div>
+
+      <div class="remix-box" id="remixBox">
+        <div class="remix-title">Looksmaxxing TikTok Remix Lab (Web Audio синтез)</div>
+        <div class="remix-buttons">
+          <button data-preset="hardtekk165">Hardtekk 165 BPM</button>
+          <button data-preset="hardtekk172">Donk Tekk 172 BPM</button>
+          <button data-preset="phonk140">Gym Drift 140 BPM</button>
+          <button data-preset="deathnote">Death Note Bell</button>
+        </div>
+      </div>
+
+      <div class="scenes" id="scenesGrid"></div>
+      <div class="explain" id="explainBox"></div>
+
+      <div class="footer-bar">
+        <button id="prevBtn">Назад</button>
+        <button class="next" id="nextBtn">Следующая задача</button>
+        <button class="danger" id="resetBtn">Сброс</button>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'interestlang_500_audio_v1';
+    const LEVELS_COUNT = 10;
+    const TASKS_PER_LEVEL = 50;
+
+    const BANK = [
+      { fandom: 'Наруто', character: 'Naruto Uzumaki', voice: { gender: 'm', pitch: 1.16, rate: 1.06 }, color: '#f59e0b', en: "I'm not gonna run away, I never go back on my word.", ru: 'Я не сбегу — я никогда не забираю свои слова обратно.' },
+      { fandom: 'Наруто', character: 'Kakashi Hatake', voice: { gender: 'm', pitch: 0.94, rate: 0.96 }, color: '#38bdf8', en: "Those who break the rules are scum, but those who abandon their friends are worse.", ru: 'Нарушившие правила — отбросы, но бросившие друзей — ещё хуже.' },
+      { fandom: 'Тетрадь смерти', character: 'Light Yagami', voice: { gender: 'm', pitch: 1.0, rate: 1.0 }, color: '#a855f7', en: 'Everything is proceeding according to plan.', ru: 'Всё идёт строго по плану.' },
+      { fandom: 'Тетрадь смерти', character: 'L Lawliet', voice: { gender: 'm', pitch: 0.96, rate: 0.93 }, color: '#94a3b8', en: 'There are many kinds of monsters that scare this world.', ru: 'В этом мире хватает чудовищ разных видов.' },
+      { fandom: 'Берсерк', character: 'Guts', voice: { gender: 'm', pitch: 0.72, rate: 0.86 }, color: '#dc2626', en: 'Struggle, contend, wriggle.', ru: 'Борись, сопротивляйся, вырывайся.' },
+      { fandom: 'Декстер', character: 'Dexter Morgan', voice: { gender: 'm', pitch: 0.84, rate: 0.9 }, color: '#14b8a6', en: "Tonight's the night.", ru: 'Сегодня та самая ночь.' },
+      { fandom: 'Декстер', character: 'Dexter Morgan', voice: { gender: 'm', pitch: 0.84, rate: 0.92 }, color: '#0d9488', en: "I'm a very neat monster.", ru: 'Я очень аккуратный монстр.' },
+      { fandom: 'Пацаны', character: 'Billy Butcher', voice: { gender: 'm', pitch: 0.76, rate: 1.08 }, color: '#f97316', en: 'Well, well, well, if it ain’t the invisible cunt.', ru: 'Ну-ну, кого я вижу — грубоватый выпад Бутчера.' },
+      { fandom: 'Пацаны', character: 'Homelander', voice: { gender: 'm', pitch: 1.04, rate: 0.95 }, color: '#3b82f6', en: 'Optics matter more than truth.', ru: 'Картинка для публики важнее правды.' },
+      { fandom: 'Чёрный юмор', character: 'Dry Narrator', voice: { gender: 'f', pitch: 0.92, rate: 0.95 }, color: '#64748b', en: "My therapist told me to write letters to people I hate. One stamp so far.", ru: 'Психотерапевт велел писать тем, кого ненавижу. Пока ушла одна марка.' },
+      { fandom: 'Looksmaxxing', character: 'Coach', voice: { gender: 'm', pitch: 0.92, rate: 1.02 }, color: '#eab308', en: 'Lock in on your posture, sleep, and jawline.', ru: 'Сфокусируйся на осанке, сне и линии челюсти.' },
+      { fandom: 'Looksmaxxing', character: 'Reviewer', voice: { gender: 'f', pitch: 1.08, rate: 1.03 }, color: '#ec4899', en: 'Soft-maxxing first, no cope.', ru: 'Сначала базовый апгрейд без самообмана.' },
+      { fandom: 'Мемы', character: 'Chat', voice: { gender: 'm', pitch: 1.12, rate: 1.08 }, color: '#38bdf8', en: 'Bro really thought he was on the team.', ru: 'Чел реально подумал, что он в одной команде.' },
+      { fandom: 'Мемы', character: 'Intern', voice: { gender: 'f', pitch: 1.14, rate: 1.05 }, color: '#22c55e', en: 'Bold of you to assume I read the manual.', ru: 'Смело считать, что я читал инструкцию.' }
+    ];
+
+    // --- Web Audio: рандомные SFX фандомов + Hardtekk / TikTok ремикс-пульс ---
+    let audioCtx = null;
+    let beatTimer = null;
+    let activePreset = null;
+    let beatStep = 0;
+
+    function ensureAudio() {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      return audioCtx;
+    }
+
+    function playTone(freq, dur, type = 'sine', gainVal = 0.14, delay = 0, slideTo = null) {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const now = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + dur);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.exponentialRampToValueAtTime(gainVal, now + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc.connect(g).connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.02);
+    }
+
+    const FANDOM_SFX = [
+      { name: 'Death Note · L Theme Bell', play: () => { playTone(587.33, 0.55, 'triangle', 0.16, 0); playTone(880, 0.7, 'sine', 0.1, 0.18); playTone(440, 0.9, 'sine', 0.12, 0.42); } },
+      { name: 'Death Note · Kira Impact', play: () => { playTone(130, 0.35, 'sawtooth', 0.18, 0, 48); playTone(980, 0.4, 'square', 0.05, 0.05); } },
+      { name: 'Naruto · Kunai Dash', play: () => { playTone(1400, 0.12, 'sawtooth', 0.09, 0, 320); playTone(320, 0.25, 'triangle', 0.14, 0.1); } },
+      { name: 'Berserk · Dragon Slayer Low', play: () => { playTone(73.42, 0.85, 'sawtooth', 0.16, 0, 42); playTone(110, 0.6, 'triangle', 0.12, 0.15); } },
+      { name: 'Dexter · Blood Slide Pulse', play: () => { playTone(92, 0.18, 'sine', 0.2, 0); playTone(92, 0.22, 'sine', 0.18, 0.26); } },
+      { name: 'The Boys · Supes Brass', play: () => { playTone(146.83, 0.45, 'sawtooth', 0.12, 0); playTone(220, 0.5, 'sawtooth', 0.1, 0.08); } },
+      { name: 'Looksmaxxing · Hardtekk Stab', play: () => { playTone(160, 0.16, 'sawtooth', 0.16, 0, 62); playTone(320, 0.14, 'square', 0.09, 0.16); } },
+      { name: 'Memes · Vine Boom', play: () => { playTone(115, 0.65, 'sine', 0.28, 0, 36); } }
+    ];
+
+    function playRandomIntroSfx(silentFail = false) {
+      const pick = FANDOM_SFX[Math.floor(Math.random() * FANDOM_SFX.length)];
+      try {
+        pick.play();
+        document.getElementById('audioStatus').textContent = `SFX входа: ${pick.name}`;
+      } catch {
+        if (!silentFail) document.getElementById('audioStatus').textContent = 'Нажми кнопку ещё раз для звука';
+      }
+    }
+
+    function stopBeat() {
+      if (beatTimer) {
+        clearInterval(beatTimer);
+        beatTimer = null;
+      }
+      activePreset = null;
+      document.querySelectorAll('[data-preset]').forEach(b => b.classList.remove('active-beat'));
+      document.getElementById('toggleHardtekkBtn').classList.remove('active-beat');
+    }
+
+    function startPreset(preset) {
+      stopBeat();
+      activePreset = preset;
+      beatStep = 0;
+
+      const configs = {
+        hardtekk165: { bpm: 165, label: 'Hardtekk 165 BPM (TikTok)', bass: 61.74 },
+        hardtekk172: { bpm: 172, label: 'Donk Tekk 172 BPM (TikTok)', bass: 65.41 },
+        phonk140: { bpm: 140, label: 'Gym Drift 140 BPM', bass: 55.0 },
+        deathnote: { bpm: 120, label: 'Death Note Pulse 120 BPM', bass: 73.42 }
+      };
+      const cfg = configs[preset] || configs.hardtekk165;
+      const stepMs = (60 / cfg.bpm / 2) * 1000; // 8th notes
+
+      document.querySelectorAll(`[data-preset="${preset}"]`).forEach(b => b.classList.add('active-beat'));
+      if (preset.startsWith('hardtekk')) document.getElementById('toggleHardtekkBtn').classList.add('active-beat');
+      document.getElementById('audioStatus').textContent = `Играет: ${cfg.label}`;
+
+      beatTimer = setInterval(() => {
+        const isKick = beatStep % 2 === 0;
+        if (isKick) {
+          playTone(135, 0.14, 'sine', 0.24, 0, 44);
+          if (preset === 'deathnote' && beatStep % 8 === 0) playTone(587.33, 0.35, 'triangle', 0.08, 0);
+        } else {
+          // Off-beat tekk/donk bass
+          const note = preset === 'hardtekk172' ? cfg.bass * 1.5 : cfg.bass;
+          playTone(note, 0.12, 'sawtooth', 0.11, 0, note * 0.92);
+        }
+        if (beatStep % 4 === 2) playTone(3200, 0.04, 'square', 0.03, 0);
+        beatStep += 1;
+      }, stepMs);
+    }
+
+    function mutateFake(quote, seed) {
+      const swaps = [
+        ['plan', 'grocery list'],
+        ['night', 'Tuesday morning'],
+        ['word', 'receipt'],
+        ['truth', 'spreadsheets'],
+        ['posture', 'croutons'],
+        ['team', 'tax audit'],
+        ['manual', 'horoscope'],
+        ['monsters', 'baristas']
+      ];
+      for (const [a, b] of swaps) {
+        if (new RegExp(`\\b${a}\\b`, 'i').test(quote)) {
+          return quote.replace(new RegExp(`\\b${a}\\b`, 'i'), b);
+        }
+      }
+      const suffixes = [' — wrong timeline.', ' (reversed grammar).', ' in reverse syntax only.'];
+      return quote.replace(/[.!?]?$/, '') + suffixes[seed % suffixes.length];
+    }
+
+    function buildTask(level, idx) {
+      const seed = level * 131 + idx * 17;
+      const itemA = BANK[seed % BANK.length];
+      const itemB = BANK[(seed + 5 + (level % 4)) % BANK.length];
+      const trueIsA = (seed % 2) === 0;
+      const difficulty = level <= 3 ? 'База' : level <= 6 ? 'Средний' : level <= 8 ? 'Хард' : 'Босс';
+
+      const sceneA = {
+        id: 'A',
+        code: `Lv.${level} · #${idx + 1}A`,
+        fandom: itemA.fandom,
+        character: itemA.character,
+        voice: itemA.voice,
+        color: itemA.color,
+        quote: trueIsA ? itemA.en : mutateFake(itemA.en, seed),
+        ru: trueIsA ? itemA.ru : `Ложная подмена: ${itemA.ru}`,
+        isTrue: trueIsA
+      };
+
+      const sceneB = {
+        id: 'B',
+        code: `Lv.${level} · #${idx + 1}B`,
+        fandom: itemB.fandom,
+        character: itemB.character,
+        voice: itemB.voice,
+        color: itemB.color,
+        quote: !trueIsA ? itemB.en : mutateFake(itemB.en, seed + 1),
+        ru: !trueIsA ? itemB.ru : `Ложная подмена: ${itemB.ru}`,
+        isTrue: !trueIsA
+      };
+
+      const hasLooksmaxxing = itemA.fandom === 'Looksmaxxing' || itemB.fandom === 'Looksmaxxing';
+
+      return {
+        key: `${level}-${idx}`,
+        level,
+        idx,
+        topic: `${itemA.fandom} × ${itemB.fandom}`,
+        mode: `${difficulty} · Выбери верную сцену`,
+        hasLooksmaxxing,
+        prompt: 'Какая сцена звучит корректно по канону/смыслу, а какая — ложная?',
+        explain: trueIsA
+          ? `Верно — Сцена A (${itemA.character}): «${itemA.ru}». В сцене B фраза искажена.`
+          : `Верно — Сцена B (${itemB.character}): «${itemB.ru}». В сцене A фраза искажена.`,
+        scenes: [sceneA, sceneB]
+      };
+    }
+
+    let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || {
+      level: 1,
+      task: 0,
+      score: 0,
+      hideRu: false,
+      answers: {}
+    };
+
+    const save = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+
+    function pickVoice(gender) {
+      if (!('speechSynthesis' in window)) return null;
+      const voices = speechSynthesis.getVoices().filter(v => v.lang.toLowerCase().startsWith('en'));
+      if (!voices.length) return null;
+      const hints = gender === 'f' ? ['female', 'samantha', 'victoria', 'zira', 'google us english'] : ['male', 'daniel', 'alex', 'david', 'fred'];
+      return voices.find(v => hints.some(h => v.name.toLowerCase().includes(h))) || voices[0];
+    }
+
+    function speakScene(scene) {
+      if (!('speechSynthesis' in window)) return;
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(scene.quote);
+      u.lang = 'en-US';
+      const v = pickVoice(scene.voice.gender);
+      if (v) u.voice = v;
+      u.pitch = scene.voice.pitch;
+      u.rate = scene.voice.rate;
+      speechSynthesis.speak(u);
+    }
+
+    function makeSvg(scene, key) {
+      const gid = `grad-${key}-${scene.id}`;
+      return `
+        <svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#090d16"/>
+              <stop offset="100%" stop-color="${scene.color}" stop-opacity="0.45"/>
+            </linearGradient>
+          </defs>
+          <rect width="640" height="360" fill="url(#${gid})"/>
+          <rect x="20" y="20" width="600" height="320" rx="18" fill="none" stroke="${scene.color}" stroke-opacity="0.55" stroke-width="2"/>
+          <circle cx="535" cy="84" r="46" fill="${scene.color}" fill-opacity="0.22"/>
+          <text x="44" y="72" fill="#f8fafc" font-size="22" font-family="monospace">${scene.code}</text>
+          <text x="44" y="114" fill="${scene.color}" font-size="24" font-weight="700">${scene.fandom}</text>
+          <text x="44" y="150" fill="#cbd5e1" font-size="18">${scene.character}</text>
+          <text x="44" y="308" fill="#94a3b8" font-size="16" font-family="monospace">VOICE: ${scene.voice.gender === 'f' ? 'FEM' : 'MASC'} · PITCH ${scene.voice.pitch}</text>
+        </svg>
+      `;
+    }
+
+    function renderLevels() {
+      const el = document.getElementById('levelsBar');
+      el.innerHTML = '';
+      for (let l = 1; l <= LEVELS_COUNT; l++) {
+        const solvedInLvl = Array.from({ length: TASKS_PER_LEVEL }, (_, i) => state.answers[`${l}-${i}`]?.ok).filter(Boolean).length;
+        const b = document.createElement('button');
+        b.className = 'lvl-btn';
+        if (l === state.level) b.classList.add('active');
+        if (solvedInLvl === TASKS_PER_LEVEL) b.classList.add('cleared');
+        b.textContent = `Lv.${l}`;
+        b.onclick = () => { state.level = l; state.task = 0; save(); render(); };
+        el.appendChild(b);
+      }
+    }
+
+    function renderStrip() {
+      const el = document.getElementById('taskStrip');
+      el.innerHTML = '';
+      for (let i = 0; i < TASKS_PER_LEVEL; i++) {
+        const ans = state.answers[`${state.level}-${i}`];
+        const b = document.createElement('button');
+        b.className = 'task-dot';
+        if (i === state.task) b.classList.add('active');
+        else if (ans) b.classList.add(ans.ok ? 'ok' : 'bad');
+        b.textContent = String(i + 1);
+        b.onclick = () => { state.task = i; save(); render(); };
+        el.appendChild(b);
+      }
+    }
+
+    function renderTask() {
+      const t = buildTask(state.level, state.task);
+      const ans = state.answers[t.key];
+
+      document.getElementById('topicBadge').textContent = t.topic;
+      document.getElementById('modeBadge').textContent = t.mode;
+      document.getElementById('promptText').textContent = t.prompt;
+      document.getElementById('toggleRuBtn').textContent = state.hideRu ? 'Показать перевод' : 'Скрыть перевод';
+      document.getElementById('remixBox').classList.toggle('show', t.hasLooksmaxxing);
+
+      const grid = document.getElementById('scenesGrid');
+      grid.innerHTML = '';
+
+      t.scenes.forEach(s => {
+        const sec = document.createElement('article');
+        sec.className = 'scene';
+        if (ans) {
+          if (s.isTrue) sec.classList.add('correct');
+          else if (ans.picked === s.id) sec.classList.add('wrong');
+        }
+        sec.innerHTML = `
+          <div class="frame">${makeSvg(s, t.key)}</div>
+          <div class="scene-body">
+            <div class="char">${s.character} · ${s.code}</div>
+            <div class="quote">«${s.quote}»</div>
+            <div class="ru ${state.hideRu ? 'hidden' : ''}">${s.ru}</div>
+            <div class="actions">
+              <button class="pick" data-pick="${s.id}">Выбрать сцену</button>
+              <button data-voice="${s.id}">Озвучить</button>
+            </div>
+          </div>
+        `;
+        sec.querySelector('[data-voice]').onclick = () => speakScene(s);
+        sec.querySelector('[data-pick]').onclick = () => {
+          const ok = s.isTrue;
+          if (!state.answers[t.key]) {
+            state.answers[t.key] = { picked: s.id, ok };
+            if (ok) state.score += state.level * 5;
+          } else {
+            state.answers[t.key].picked = s.id;
+          }
+          save();
+          render();
+        };
+        grid.appendChild(sec);
+      });
+
+      const exp = document.getElementById('explainBox');
+      if (ans) {
+        exp.textContent = `${ans.ok ? 'Верно!' : 'Ложный выбор.'} ${t.explain}`;
+        exp.classList.add('show');
+      } else {
+        exp.classList.remove('show');
+      }
+    }
+
+    function renderHud() {
+      const totalSolved = Object.values(state.answers).filter(a => a.ok).length;
+      document.getElementById('lvlHud').textContent = `Lv ${state.level}/10`;
+      document.getElementById('taskHud').textContent = `Задача ${state.task + 1}/50`;
+      document.getElementById('scoreHud').textContent = `${state.score} очков`;
+      document.getElementById('masterHud').textContent = `${totalSolved}/500`;
+    }
+
+    function render() {
+      renderLevels();
+      renderStrip();
+      renderTask();
+      renderHud();
+    }
+
+    document.getElementById('introSfxBtn').onclick = () => playRandomIntroSfx(false);
+    document.getElementById('toggleHardtekkBtn').onclick = () => {
+      if (activePreset === 'hardtekk165') stopBeat();
+      else startPreset('hardtekk165');
+    };
+    document.getElementById('stopAudioBtn').onclick = () => {
+      stopBeat();
+      if ('speechSynthesis' in window) speechSynthesis.cancel();
+      document.getElementById('audioStatus').textContent = 'Аудио остановлено';
+    };
+
+    document.querySelectorAll('[data-preset]').forEach(btn => {
+      btn.onclick = () => {
+        const p = btn.dataset.preset;
+        if (activePreset === p) stopBeat();
+        else startPreset(p);
+      };
+    });
+
+    document.getElementById('toggleRuBtn').onclick = () => {
+      state.hideRu = !state.hideRu;
+      save();
+      render();
+    };
+
+    document.getElementById('prevBtn').onclick = () => {
+      if (state.task > 0) state.task -= 1;
+      else if (state.level > 1) { state.level -= 1; state.task = TASKS_PER_LEVEL - 1; }
+      save();
+      render();
+    };
+
+    document.getElementById('nextBtn').onclick = () => {
+      if (state.task < TASKS_PER_LEVEL - 1) state.task += 1;
+      else if (state.level < LEVELS_COUNT) { state.level += 1; state.task = 0; }
+      save();
+      render();
+    };
+
+    document.getElementById('resetBtn').onclick = () => {
+      localStorage.removeItem(STORAGE_KEY);
+      state = { level: 1, task: 0, score: 0, hideRu: false, answers: {} };
+      render();
+    };
+
+    if ('speechSynthesis' in window) {
+      speechSynthesis.onvoiceschanged = () => {};
+    }
+
+    render();
+    // Пробуем сыграть рандомный SFX при входе (если браузер разрешит автоплей)
+    window.addEventListener('DOMContentLoaded', () => playRandomIntroSfx(true), { once: true });
+    document.addEventListener('pointerdown', () => {
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    }, { once: true });
+  </script>
+</body>
+</html>
